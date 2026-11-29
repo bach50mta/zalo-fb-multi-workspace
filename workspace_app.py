@@ -869,7 +869,7 @@ class ZaloUnifiedWindow(QMainWindow):
 
 def main() -> None:
     existing_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
-    anti_flicker_flags = "--disable-features=CalculateNativeWinOcclusion --disable-gpu-compositing"
+    anti_flicker_flags = "--disable-features=CalculateNativeWinOcclusion --disable-gpu-vsync"
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{existing_flags} {anti_flicker_flags}".strip()
 
     app = QApplication(sys.argv)
