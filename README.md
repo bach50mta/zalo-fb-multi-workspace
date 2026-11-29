@@ -5,7 +5,7 @@
 ## Tính năng nổi bật
 - **1 cửa sổ thống nhất**: Thanh Sidebar bên trái chọn tài khoản, vùng bên phải hiển thị giao diện web trực tiếp (`PySide6` + `QtWebEngine`).
 - **Tách biệt hoàn toàn phiên đăng nhập**: Mỗi tài khoản sử dụng một `QWebEngineProfile` độc lập, lưu cookies & lịch sử riêng — không cần quét lại mã QR khi tắt/mở app.
-- **Đa nền tảng**: Hỗ trợ chọn nhanh Zalo Web, Facebook, Messenger, Telegram Web, Shopee, TikTok Shop hoặc tự nhập URL bất kỳ.
+- **Đa nền tảng**: Hỗ trợ chọn nhanh Zalo Web, Facebook, Messenger, Tammi (`https://tammi.vn`), Telegram Web, Shopee, TikTok Shop hoặc tự nhập URL bất kỳ.
 - **Thông báo Popup + Âm thanh**:
   - Tự động phát hiện tin nhắn mới (kể cả khi đang mở tab chat với người khác hoặc khi app đang ẩn).
   - Hiển thị popup nổi góc dưới-phải màn hình kèm âm thanh nhẹ (có nút **Bật/Tắt âm thanh** trên Sidebar).

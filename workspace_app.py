@@ -76,6 +76,7 @@ PLATFORM_PRESETS: list[tuple[str, str]] = [
     ("Zalo Web", "https://chat.zalo.me"),
     ("Facebook", "https://www.facebook.com"),
     ("Messenger", "https://www.messenger.com"),
+    ("Tammi", "https://tammi.vn"),
     ("Telegram Web", "https://web.telegram.org"),
     ("Shopee Kênh Người Bán", "https://banhang.shopee.vn"),
     ("TikTok Shop Seller", "https://seller-vn.tiktok.com"),
