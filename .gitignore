@@ -1,0 +1,15 @@
+# Dữ liệu cá nhân & phiên đăng nhập
+data/
+
+# Môi trường ảo & cache Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+*.log
+
+# File đóng gói PyInstaller
+build/
+dist/
+*.spec
