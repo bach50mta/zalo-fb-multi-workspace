@@ -61,7 +61,7 @@ from config_manager import (
 UNREAD_DOM_JS = """
 (() => {
     let domUnread = 0;
-    const els = document.querySelectorAll('[class*="unread"], [class*="Unread"]');
+    const els = document.querySelectorAll('.conv-unread, .unread-count');
     for (const el of els) {
         const txt = (el.textContent || '').trim();
         if (/^\\d+\\+?$/.test(txt)) {
@@ -277,6 +277,7 @@ class ZaloUnifiedWindow(QMainWindow):
 
         self.views_by_id: dict[str, QWebEngineView] = {}
         self.profiles_by_id: dict[str, QWebEngineProfile] = {}
+        self.accounts_by_id: dict[str, dict] = {}
         self.unread_by_id: dict[str, int] = {}
         self.last_title_by_id: dict[str, str] = {}
         self.account_names_by_id: dict[str, str] = {}
@@ -569,14 +570,15 @@ class ZaloUnifiedWindow(QMainWindow):
         return f"{name_with_badge}\n({acc['note']})" if acc.get("note") else name_with_badge
 
     def refresh_sidebar_labels(self) -> None:
-        accounts_by_id = {acc["id"]: acc for acc in load_accounts()}
         for i in range(self.account_list.count()):
             item = self.account_list.item(i)
             acc_id = item.data(Qt.ItemDataRole.UserRole)
-            acc = accounts_by_id.get(acc_id)
+            acc = self.accounts_by_id.get(acc_id)
             if acc is not None:
                 unread = self.unread_by_id.get(acc_id, 0)
-                item.setText(self.format_account_label(acc, unread))
+                new_text = self.format_account_label(acc, unread)
+                if item.text() != new_text:
+                    item.setText(new_text)
 
     def toggle_sidebar(self) -> None:
         """Thu gọn hoặc mở rộng thanh Sidebar bên trái."""
@@ -615,13 +617,21 @@ class ZaloUnifiedWindow(QMainWindow):
         notification.close()
 
     def poll_account_titles(self) -> None:
-        """Kiểm tra tiêu đề tab & badge DOM định kỳ (bắt tin nhắn ngay cả khi đang mở tab)."""
+        """Kiểm tra tiêu đề tab & badge DOM định kỳ (chỉ chạy JS nhẹ trên Zalo)."""
         for acc_id, view in list(self.views_by_id.items()):
             acc_name = self.account_names_by_id.get(acc_id, acc_id)
-            view.page().runJavaScript(
-                UNREAD_DOM_JS,
-                lambda res, aid=acc_id, aname=acc_name: self._handle_poll_result(aid, aname, res),
-            )
+            host = view.url().host().lower()
+            if "zalo.me" in host:
+                view.page().runJavaScript(
+                    UNREAD_DOM_JS,
+                    lambda res, aid=acc_id, aname=acc_name: self._handle_poll_result(
+                        aid, aname, res
+                    ),
+                )
+            else:
+                title = view.title()
+                if title and title != self.last_title_by_id.get(acc_id):
+                    self._process_unread_update(acc_id, acc_name, title, dom_unread=0)
 
     def _handle_poll_result(self, account_id: str, account_name: str, result) -> None:
         if not isinstance(result, dict):
@@ -741,6 +751,7 @@ class ZaloUnifiedWindow(QMainWindow):
     def load_all_accounts(self) -> None:
         self.account_list.clear()
         accounts = load_accounts()
+        self.accounts_by_id = {acc["id"]: acc for acc in accounts}
         new_view_count = 0
         for acc in accounts:
             acc_id = acc["id"]
@@ -820,6 +831,7 @@ class ZaloUnifiedWindow(QMainWindow):
             return
 
         self.account_names_by_id[acc_id] = updated["name"]
+        self.accounts_by_id[acc_id] = updated
         item.setToolTip(
             f"{updated['name']} ({updated['note']})" if updated.get("note") else updated["name"]
         )
@@ -857,7 +869,7 @@ class ZaloUnifiedWindow(QMainWindow):
 
 def main() -> None:
     existing_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
-    anti_flicker_flags = "--disable-features=CalculateNativeWinOcclusion --disable-gpu-vsync"
+    anti_flicker_flags = "--disable-features=CalculateNativeWinOcclusion --disable-gpu-compositing"
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{existing_flags} {anti_flicker_flags}".strip()
 
     app = QApplication(sys.argv)
