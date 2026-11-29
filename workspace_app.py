@@ -8,6 +8,7 @@ Giao diện 1 cửa sổ duy nhất:
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 import time
@@ -62,8 +63,7 @@ UNREAD_DOM_JS = """
     let domUnread = 0;
     const els = document.querySelectorAll('[class*="unread"], [class*="Unread"]');
     for (const el of els) {
-        if (el.offsetParent === null) continue;
-        const txt = (el.innerText || '').trim();
+        const txt = (el.textContent || '').trim();
         if (/^\\d+\\+?$/.test(txt)) {
             domUnread += parseInt(txt, 10) || 1;
         }
@@ -123,6 +123,7 @@ class NotificationToast(QWidget):
             | Qt.WindowType.WindowDoesNotAcceptFocus
         )
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setFixedWidth(340)
         self.setStyleSheet(
             """
@@ -400,10 +401,10 @@ class ZaloUnifiedWindow(QMainWindow):
 
         self.load_all_accounts()
 
-        # Quét định kỳ mỗi 2s (tiêu đề + badge DOM) kể cả khi đang mở tab hoặc ẩn Tray
+        # Quét định kỳ mỗi 4s (không ép reflow) kể cả khi đang mở tab hoặc ẩn Tray
         self.poll_timer = QTimer(self)
         self.poll_timer.timeout.connect(self.poll_account_titles)
-        self.poll_timer.start(2000)
+        self.poll_timer.start(4000)
 
     def _setup_tray_icon(self) -> None:
         """Tạo System Tray Icon để hiển thị biểu tượng dưới khay hệ thống Windows."""
@@ -676,6 +677,7 @@ class ZaloUnifiedWindow(QMainWindow):
         account_id: str,
         account_name: str,
         account_url: str = DEFAULT_ZALO_URL,
+        load_delay_ms: int = 0,
     ) -> QWebEngineView:
         """Tạo QWebEngineView với thư mục Profile riêng cho từng tài khoản."""
         profile_path = QT_PROFILES_DIR / account_id
@@ -726,7 +728,11 @@ class ZaloUnifiedWindow(QMainWindow):
                 aid, aname, title
             )
         )
-        view.load(QUrl(account_url or DEFAULT_ZALO_URL))
+        target_url = QUrl(account_url or DEFAULT_ZALO_URL)
+        if load_delay_ms > 0:
+            QTimer.singleShot(load_delay_ms, lambda v=view, u=target_url: v.load(u))
+        else:
+            view.load(target_url)
 
         self.profiles_by_id[account_id] = profile
         self.views_by_id[account_id] = view
@@ -735,6 +741,7 @@ class ZaloUnifiedWindow(QMainWindow):
     def load_all_accounts(self) -> None:
         self.account_list.clear()
         accounts = load_accounts()
+        new_view_count = 0
         for acc in accounts:
             acc_id = acc["id"]
             unread = self.unread_by_id.get(acc_id, 0)
@@ -747,8 +754,14 @@ class ZaloUnifiedWindow(QMainWindow):
                 acc_url = acc.get("url") or DEFAULT_ZALO_URL
                 acc_name = acc["name"] or acc_id
                 self.account_names_by_id[acc_id] = acc_name
-                view = self.create_webview_for_account(acc_id, acc_name, acc_url)
+                view = self.create_webview_for_account(
+                    acc_id,
+                    acc_name,
+                    acc_url,
+                    load_delay_ms=new_view_count * 400,
+                )
                 self.stack.addWidget(view)
+                new_view_count += 1
 
         if self.account_list.count() > 0:
             self.account_list.setCurrentRow(0)
@@ -843,6 +856,10 @@ class ZaloUnifiedWindow(QMainWindow):
 
 
 def main() -> None:
+    existing_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+    anti_flicker_flags = "--disable-features=CalculateNativeWinOcclusion --disable-gpu-vsync"
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{existing_flags} {anti_flicker_flags}".strip()
+
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     window = ZaloUnifiedWindow()
