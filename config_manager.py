@@ -112,12 +112,14 @@ def delete_account(account_id: str) -> bool:
 
 
 def load_settings() -> dict:
+    defaults = {"sound_enabled": True, "autostart_enabled": True}
     if not SETTINGS_FILE.exists():
-        return {"sound_enabled": True}
+        return defaults
     try:
-        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+        loaded = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+        return {**defaults, **loaded}
     except (OSError, json.JSONDecodeError):
-        return {"sound_enabled": True}
+        return defaults
 
 
 def save_settings(settings: dict) -> None:
@@ -126,6 +128,44 @@ def save_settings(settings: dict) -> None:
         json.dumps(settings, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+
+
+def build_autostart_command() -> str:
+    """Tạo lệnh khởi động cho Windows Registry Run."""
+    exe = Path(sys.executable).resolve()
+    if getattr(sys, "frozen", False):
+        return f'"{exe}"'
+    app_script = Path(__file__).resolve().parent / "workspace_app.py"
+    return f'"{exe}" "{app_script}"'
+
+
+def set_windows_autostart(
+    enabled: bool,
+    app_name: str = "MultiAccountWorkspace",
+) -> bool:
+    """Bật hoặc tắt tự động khởi động cùng Windows (HKCU Run, không cần quyền Admin)."""
+    if sys.platform != "win32":
+        return False
+    import winreg
+
+    run_key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            run_key_path,
+            0,
+            winreg.KEY_SET_VALUE,
+        ) as key:
+            if enabled:
+                winreg.SetValueEx(key, app_name, 0, winreg.REG_SZ, build_autostart_command())
+            else:
+                try:
+                    winreg.DeleteValue(key, app_name)
+                except FileNotFoundError:
+                    pass
+        return True
+    except OSError:
+        return False
 
 if __name__ == "__main__":
     # tạo sẵn 2 tài khoản mặc định nếu danh sách đang trống

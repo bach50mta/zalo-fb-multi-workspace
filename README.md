@@ -11,7 +11,7 @@
   - Hiển thị popup nổi góc dưới-phải màn hình kèm âm thanh nhẹ (có nút **Bật/Tắt âm thanh** trên Sidebar).
   - Hiện số tin chưa đọc `(N)` ngay cạnh tên tài khoản (và cạnh tên viết tắt khi thu gọn Sidebar).
   - Bấm vào popup để mở ngay đúng tài khoản vừa có tin nhắn.
-- **Quản lý tiện lợi**: Tự động sinh ID duy nhất, sửa tên hiển thị/ghi chú không làm tải lại trang, thu gọn Sidebar (`«` / `»`), và ẩn xuống khay hệ thống (System Tray) khi bấm `X`.
+- **Quản lý tiện lợi**: Tự động sinh ID duy nhất, sửa tên hiển thị/ghi chú không làm tải lại trang, thu gọn Sidebar (`«` / `»`), mặc định tự khởi động cùng Windows (có nút bật/tắt), và ẩn xuống khay hệ thống (System Tray) khi bấm `X`.
 
 ---
 

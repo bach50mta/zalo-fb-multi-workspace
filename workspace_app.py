@@ -53,6 +53,7 @@ from config_manager import (
     load_accounts,
     load_settings,
     save_settings,
+    set_windows_autostart,
     update_account,
 )
 
@@ -286,6 +287,8 @@ class ZaloUnifiedWindow(QMainWindow):
         self.sidebar_collapsed = False
         self.settings = load_settings()
         self.sound_enabled = bool(self.settings.get("sound_enabled", True))
+        self.autostart_enabled = bool(self.settings.get("autostart_enabled", True))
+        set_windows_autostart(self.autostart_enabled)
 
         self._setup_tray_icon()
 
@@ -375,6 +378,11 @@ class ZaloUnifiedWindow(QMainWindow):
         self.sound_btn.setToolTip("Bật / Tắt âm thanh thông báo")
         self.sound_btn.clicked.connect(self.toggle_sound)
         side_layout.addWidget(self.sound_btn)
+
+        self.autostart_btn = QPushButton(self._autostart_btn_label())
+        self.autostart_btn.setToolTip("Bật / Tắt tự khởi động cùng Windows")
+        self.autostart_btn.clicked.connect(self.toggle_autostart)
+        side_layout.addWidget(self.autostart_btn)
 
         self.del_btn = QPushButton("Xóa tài khoản")
         self.del_btn.setObjectName("delBtn")
@@ -514,6 +522,18 @@ class ZaloUnifiedWindow(QMainWindow):
         save_settings(self.settings)
         self.sound_btn.setText(self._sound_btn_label())
 
+    def _autostart_btn_label(self) -> str:
+        if self.sidebar_collapsed:
+            return "🚀"
+        return "🚀 Khởi động Win: BẬT" if self.autostart_enabled else "🚀 Khởi động Win: TẮT"
+
+    def toggle_autostart(self) -> None:
+        self.autostart_enabled = not self.autostart_enabled
+        self.settings["autostart_enabled"] = self.autostart_enabled
+        save_settings(self.settings)
+        set_windows_autostart(self.autostart_enabled)
+        self.autostart_btn.setText(self._autostart_btn_label())
+
     def show_popup_notification(
         self,
         account_id: str,
@@ -577,6 +597,7 @@ class ZaloUnifiedWindow(QMainWindow):
             self.edit_btn.setText("Sửa tên tài khoản")
             self.del_btn.setText("Xóa tài khoản")
         self.sound_btn.setText(self._sound_btn_label())
+        self.autostart_btn.setText(self._autostart_btn_label())
         self.refresh_sidebar_labels()
 
     def on_web_notification(

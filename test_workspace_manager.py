@@ -74,6 +74,16 @@ class TestZaloManager(unittest.TestCase):
         self.assertEqual(updated["name"], "Zalo Công Ty")
         self.assertEqual(updated["note"], "CSKH")
 
+    def test_autostart_command_and_registry_mock(self) -> None:
+        cmd = config_manager.build_autostart_command()
+        self.assertIn("workspace_app.py", cmd)
+
+        with patch("winreg.OpenKey") as mock_open, patch("winreg.SetValueEx") as mock_set:
+            mock_open.return_value.__enter__.return_value = object()
+            ok = config_manager.set_windows_autostart(True)
+            self.assertTrue(ok)
+            mock_set.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
